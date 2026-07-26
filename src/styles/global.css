@@ -1,0 +1,296 @@
+@import 'tailwindcss';
+
+/* ==========================================================================
+   TEMA
+   No Tailwind v4 a configuracao mora aqui, em CSS — nao existe
+   tailwind.config.js. Cada variavel abaixo vira uma classe utilitaria:
+   --color-accent  ->  bg-accent, text-accent, border-accent, accent/40...
+   --text-hero     ->  text-hero
+   --font-display  ->  font-display
+   ========================================================================== */
+
+@theme {
+  /* --- Cor -------------------------------------------------------------- */
+  /* Paleta de alfaiataria: azul-marinho profundo, verde-garrafa, dourado
+     envelhecido e creme. Uma cor quente (o dourado) sobre bases frias e
+     escuras — e o dourado so aparece no que importa. */
+  --color-ink: #0d1628; /* fundo: azul-marinho, nunca preto puro */
+  --color-forest: #15321f; /* verde-garrafa: faixa da secao de stack */
+  --color-paper: #e9e0c9; /* texto principal: creme */
+  --color-paper-dim: #a89e86; /* texto secundario */
+  --color-paper-faint: #8a8268; /* metadados */
+  --color-accent: #b8894e; /* dourado envelhecido, puxado para o bronze */
+  --color-line: rgb(233 224 201 / 0.13); /* divisorias */
+  --color-line-strong: rgb(233 224 201 / 0.28);
+  --color-signal: #5f9e72; /* verde vivo do status "disponivel" */
+
+  /* --- Tipografia ------------------------------------------------------- */
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Instrument Sans', 'Helvetica Neue', Helvetica, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
+
+  /* Escala fluida: cresce com a viewport sem nenhuma media query.
+     Nomes sao semanticos (o papel do texto), nao tamanhos abstratos. */
+  --text-meta: 0.68rem; /* rotulos minusculos em mono */
+  --text-small: clamp(0.78rem, 0.75rem + 0.15vw, 0.86rem);
+  --text-body: clamp(1rem, 0.96rem + 0.2vw, 1.12rem);
+  --text-lede: clamp(1.25rem, 1.15rem + 0.5vw, 1.6rem);
+  --text-title: clamp(1.6rem, 1.35rem + 1.2vw, 2.4rem);
+  --text-section: clamp(2.2rem, 1.6rem + 3vw, 4rem);
+  --text-display: clamp(3rem, 1.5rem + 7vw, 7rem);
+  --text-hero: clamp(3.6rem, 0.5rem + 13vw, 11rem);
+
+  /* --- Espaco ----------------------------------------------------------- */
+  --spacing-gutter: clamp(1.25rem, 4vw, 5rem); /* px-gutter */
+  --spacing-section: clamp(6rem, 14vh, 12rem); /* py-section */
+  --spacing-flow: clamp(2.5rem, 6vw, 5rem); /* mb-flow */
+  --container-shell: 84rem; /* max-w-shell */
+
+  /* --- Curvas de animacao ----------------------------------------------- */
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* --- Animacoes (viram animate-*) -------------------------------------- */
+  /* O hero e a primeira dobra: as animacoes dele tocam no carregamento, nao no
+     scroll. Nao da para usar IntersectionObserver num texto que comeca
+     deslocado dentro de um overflow-hidden — recortado pelo pai, ele nunca
+     "entra na tela" e a revelacao nunca dispara. */
+  /* `both` (= backwards + forwards) e obrigatorio em toda animacao que tem
+     animation-delay: sem ele, o elemento fica no estado FINAL durante a
+     espera e so entao salta para o inicial.
+     O estado de partida mora sempre no @keyframes, nunca numa classe
+     utilitaria de deslocamento do Tailwind: no v4 elas usam as propriedades
+     `translate` e `scale`, que sao independentes de `transform` e se SOMAM a
+     ele em vez de serem sobrescritas pela animacao. */
+  --animate-rise: rise 1.2s var(--ease-expo) both;
+  --animate-fade-up: fade-up 1s var(--ease-expo) both;
+  --animate-glow-in: glow-in 2.4s var(--ease-expo) both;
+  --animate-sheet-in: sheet-in 0.5s var(--ease-expo) both;
+  --animate-marquee: marquee 32s linear infinite;
+  --animate-sweep: sweep 2.6s var(--ease-smooth) infinite;
+  --animate-beacon: beacon 2.4s var(--ease-expo) infinite;
+  --animate-halo: halo 2.6s var(--ease-expo) infinite;
+  --animate-drift: drift 8s steps(6) infinite;
+
+  @keyframes rise {
+    from {
+      transform: translateY(105%);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(1.25rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes glow-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  /* Desloca exatamente uma copia da lista: o fim e visualmente igual ao inicio. */
+  @keyframes marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes sweep {
+    0%,
+    100% {
+      transform: scaleX(0.35);
+    }
+    50% {
+      transform: scaleX(1);
+    }
+  }
+
+  /* Os halos usam color-mix sobre as variaveis de cor em vez de hex fixo:
+     trocar --color-signal ou --color-accent atualiza a animacao junto. */
+  @keyframes beacon {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-signal) 50%, transparent);
+    }
+    70% {
+      box-shadow: 0 0 0 7px transparent;
+    }
+    100% {
+      box-shadow: 0 0 0 0 transparent;
+    }
+  }
+
+  @keyframes halo {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 55%, transparent);
+    }
+    70% {
+      box-shadow: 0 0 0 10px transparent;
+    }
+    100% {
+      box-shadow: 0 0 0 0 transparent;
+    }
+  }
+
+  @keyframes drift {
+    0%,
+    100% {
+      transform: translate(0, 0);
+    }
+    20% {
+      transform: translate(-1%, 1%);
+    }
+    40% {
+      transform: translate(1%, -1%);
+    }
+    60% {
+      transform: translate(-1%, -1%);
+    }
+    80% {
+      transform: translate(1%, 1%);
+    }
+  }
+}
+
+/* ==========================================================================
+   BASE
+   Estilos que valem para o documento inteiro e nao cabem em uma classe.
+   ========================================================================== */
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  body {
+    min-height: 100svh;
+    overflow-x: hidden;
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+    font-family: var(--font-body);
+    font-size: var(--text-body);
+    font-optical-sizing: auto;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Linhas verticais de grade: sensacao de papel milimetrado tecnico.
+     Fica atras de tudo e nunca intercepta clique. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.55;
+    background-image: linear-gradient(to right, var(--color-line) 1px, transparent 1px);
+    background-size: calc(100% / 6) 100%;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #000 12rem,
+      #000 calc(100% - 8rem),
+      transparent
+    );
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+/* ==========================================================================
+   UTILITARIOS PROPRIOS
+   Tres coisas que se repetem demais para ficarem escritas por extenso em cada
+   componente. @utility e a forma oficial do v4 de estender o Tailwind: elas
+   aceitam variantes normalmente (hover:wonk, md:reveal...).
+   ========================================================================== */
+
+/* Revelacao no scroll. O hook useReveal marca data-visible="true" quando o
+   elemento entra na tela; o resto e transicao CSS pura. */
+@utility reveal {
+  opacity: 0;
+  transform: translateY(2rem);
+  transition:
+    opacity 0.9s var(--ease-expo),
+    transform 0.9s var(--ease-expo);
+
+  &[data-visible='true'] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A Fraunces e uma fonte variavel com eixo WONK ("torto"): liga as formas
+   mais expressivas das letras. E o que da personalidade aos titulos. */
+@utility wonk {
+  font-variation-settings: 'WONK' 1;
+}
+
+/* Brilho quente de fundo. Usado no topo e no rodape para fechar o ciclo. */
+@utility glow-accent {
+  background: radial-gradient(
+    ellipse at center,
+    color-mix(in srgb, var(--color-accent) 24%, transparent) 0%,
+    transparent 64%
+  );
+  filter: blur(40px);
+}
+
+/* ==========================================================================
+   ACESSIBILIDADE
+   Quem desligou animacao no sistema operacional ve a pagina parada.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Sem animacao, os elementos precisam nascer no estado final. */
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
