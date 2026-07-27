@@ -72,9 +72,6 @@ export const site = {
   headline:
     'Do apoio logístico em operação de enchente ao front-end de sistemas de saúde: *aprendi a entregar sob pressão* antes de aprender a programar.',
   location: 'São Paulo, Brasil',
-  /** Badge no topo. Coloque available: false para escondê-lo. */
-  available: true,
-  availabilityLabel: 'Aberto a oportunidades',
   email: 'opedro485@gmail.com',
   /** Usado no contador "codando desde" do hero. Ajuste se for outro ano. */
   codingSince: 2025,

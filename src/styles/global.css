@@ -22,7 +22,6 @@
   --color-accent: #b8894e; /* dourado envelhecido, puxado para o bronze */
   --color-line: rgb(233 224 201 / 0.13); /* divisorias */
   --color-line-strong: rgb(233 224 201 / 0.28);
-  --color-signal: #5f9e72; /* verde vivo do status "disponivel" */
 
   /* --- Tipografia ------------------------------------------------------- */
   --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
@@ -68,7 +67,6 @@
   --animate-sheet-in: sheet-in 0.5s var(--ease-expo) both;
   --animate-marquee: marquee 32s linear infinite;
   --animate-sweep: sweep 2.6s var(--ease-smooth) infinite;
-  --animate-beacon: beacon 2.4s var(--ease-expo) infinite;
   --animate-halo: halo 2.6s var(--ease-expo) infinite;
   --animate-drift: drift 8s steps(6) infinite;
 
@@ -129,20 +127,8 @@
     }
   }
 
-  /* Os halos usam color-mix sobre as variaveis de cor em vez de hex fixo:
-     trocar --color-signal ou --color-accent atualiza a animacao junto. */
-  @keyframes beacon {
-    0% {
-      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-signal) 50%, transparent);
-    }
-    70% {
-      box-shadow: 0 0 0 7px transparent;
-    }
-    100% {
-      box-shadow: 0 0 0 0 transparent;
-    }
-  }
-
+  /* O halo usa color-mix sobre a variavel de cor em vez de hex fixo:
+     trocar --color-accent atualiza a animacao junto. */
   @keyframes halo {
     0% {
       box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 55%, transparent);

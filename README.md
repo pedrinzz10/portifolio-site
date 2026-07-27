@@ -42,7 +42,7 @@ Comece por estes campos:
 
 | Onde                | O que trocar                                                    |
 | ------------------- | --------------------------------------------------------------- |
-| `site`              | Seu nome, cargo, cidade, e-mail, status de disponibilidade       |
+| `site`              | Seu nome, cargo, cidade, e-mail                                  |
 | `site.nameLines`    | Como o nome quebra em linhas no topo — ajuste pro **seu** nome  |
 | `about`             | Seus parágrafos, números de destaque e ficha técnica             |
 | `stack` e `marquee` | As tecnologias que você realmente usa                            |
