@@ -22,7 +22,7 @@ export function Hero() {
       id="topo"
       className="relative flex min-h-svh items-end overflow-hidden pb-[clamp(2.5rem,6vh,4rem)] pt-[clamp(8rem,18vh,12rem)]"
     >
-      <LiquidChrome intensity={5} speed={1} loop={18} />
+      <LiquidChrome intensity={9} speed={1} loop={18} />
 
       {/* Os dois véus do design. Não são decoração: o cromo tem estouros
           brancos, e sem eles nem o texto do hero nem a navegação sobreviveriam

@@ -121,7 +121,10 @@ type Props = {
 }
 
 export function LiquidChrome({
-  intensity = 9,
+  // Padrão neutro do componente, igual ao do original. Quem usa declara a
+  // própria intenção — o hero pede 9, o modo ambiente pede 4. Deixar o valor
+  // de verdade no padrão criaria dois lugares dizendo a mesma coisa.
+  intensity = 5,
   speed = 1,
   mode = 'hero',
   loop = 18,
