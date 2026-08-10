@@ -14,7 +14,10 @@
   /* Paleta de alfaiataria: azul-marinho profundo, verde-garrafa, dourado
      envelhecido e creme. Uma cor quente (o dourado) sobre bases frias e
      escuras — e o dourado so aparece no que importa. */
-  --color-ink: #0d1628; /* fundo: azul-marinho, nunca preto puro */
+  /* Igual ao preto que o shader do cromo pinta por conta propria
+     (vec3(0.016,0.018,0.023)). Se divergirem, aparece emenda onde o hero
+     encontra a secao de baixo. */
+  --color-ink: #040507;
   --color-forest: #15321f; /* verde-garrafa: faixa da secao de stack */
   --color-paper: #e9e0c9; /* texto principal: creme */
   --color-paper-dim: #a89e86; /* texto secundario */
@@ -63,7 +66,6 @@
      ele em vez de serem sobrescritas pela animacao. */
   --animate-rise: rise 1.2s var(--ease-expo) both;
   --animate-fade-up: fade-up 1s var(--ease-expo) both;
-  --animate-glow-in: glow-in 2.4s var(--ease-expo) both;
   --animate-sheet-in: sheet-in 0.5s var(--ease-expo) both;
   --animate-marquee: marquee 32s linear infinite;
   --animate-sweep: sweep 2.6s var(--ease-smooth) infinite;
@@ -87,15 +89,6 @@
     to {
       opacity: 1;
       transform: none;
-    }
-  }
-
-  @keyframes glow-in {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
     }
   }
 

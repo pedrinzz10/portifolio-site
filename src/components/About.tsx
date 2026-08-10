@@ -1,14 +1,23 @@
 import { about } from '../data/content'
 import { SectionHeading } from './SectionHeading'
+import { LiquidChrome } from './LiquidChrome'
 import { revealDelay } from '../utils/delays'
 
 export function About() {
   return (
-    <section
-      id="sobre"
-      aria-labelledby="sobre-titulo"
-      className="mx-auto w-full max-w-shell px-gutter py-section"
-    >
+    <section id="sobre" aria-labelledby="sobre-titulo" className="relative overflow-hidden">
+      {/* Mesma peça do hero em mode="ambient": cai para 34% do brilho, continua
+          se movendo e devolve o contraste ao texto. É o uso que o design
+          especifica para as seções internas. */}
+      <LiquidChrome intensity={4} speed={0.7} mode="ambient" loop={18} />
+
+      {/* Véu extra: o texto aqui é corrido e longo, não um título gigante. */}
+      <div
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,var(--color-ink)_0%,rgb(4_5_7/0.72)_18%,rgb(4_5_7/0.72)_82%,var(--color-ink)_100%)]"
+        aria-hidden="true"
+      />
+
+      <div className="relative mx-auto w-full max-w-shell px-gutter py-section">
       <SectionHeading
         id="sobre-titulo"
         index="01"
@@ -68,6 +77,7 @@ export function About() {
           </li>
         ))}
       </ul>
+      </div>
     </section>
   )
 }

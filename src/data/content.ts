@@ -65,8 +65,9 @@ export type Certification = {
 export const site = {
   /** Nome completo. Aparece no menu, no rodape e nas iniciais da marca. */
   name: 'Pedro Henrique Oliveira',
-  /** Como o nome quebra no hero. Duas linhas funcionam melhor que tres. */
-  nameLines: ['Pedro', 'Henrique'],
+  /** Como o nome quebra no hero. Cada linha recua mais que a anterior, e a
+      última sai em tom mais fraco. Até 4 linhas têm recuo definido. */
+  nameLines: ['Pedro', 'Henrique', 'Oliveira'],
   role: 'Desenvolvedor Front-End',
   /** A parte entre *asteriscos* sai em italico serifado, destacada. */
   headline:
