@@ -198,6 +198,13 @@
     );
   }
 
+  /* Compensa a bolha de navegação fixa: sem isso, pular para uma âncora (pelo
+     menu ou por link direto) alinha o topo da seção com o topo da viewport,
+     exatamente onde a bolha flutua, e ela cobre o título. */
+  section[id] {
+    scroll-margin-top: 6.5rem;
+  }
+
   ::selection {
     background: var(--color-accent);
     color: var(--color-ink);
