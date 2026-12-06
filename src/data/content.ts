@@ -109,11 +109,11 @@ export const about = {
   stats: [
     { value: '7', label: 'projetos no site' },
     { value: '1.383', label: 'testes automatizados no PDV' },
-    { value: '2027', label: 'conclusão na FIAP' },
+    { value: '2026', label: 'conclusão na FIAP' },
   ],
   /** Coluna lateral, em monoespaçada. */
   facts: [
-    ['Formação', 'Análise e Desenv. de Sistemas, FIAP (dez/2027)'],
+    ['Formação', 'Análise e Desenv. de Sistemas, FIAP (dez/2026)'],
     ['Atualmente', 'Desenvolvedor Full Stack na Lynx Medical'],
     ['Foco', 'Java · Spring Boot · Hibernate · SQL'],
     ['Comunidade', 'SouJava'],
@@ -418,12 +418,12 @@ export const timeline: TimelineEntry[] = [
   },
   {
     id: 'fiap',
-    period: '2025 a 2027',
+    period: '2025 a 2026',
     title: 'Análise e Desenvolvimento de Sistemas',
     org: 'FIAP',
     kind: 'Formação',
     description:
-      'Graduação com foco em desenvolvimento de software, banco de dados e metodologias ágeis, com conclusão prevista para dez/2027. Projetos entregues em formato de challenge, com empresa parceira e prazo reais.',
+      'Graduação com foco em desenvolvimento de software, banco de dados e metodologias ágeis, com conclusão prevista para dez/2026. Projetos entregues em formato de challenge, com empresa parceira e prazo reais.',
     current: true,
   },
   {
