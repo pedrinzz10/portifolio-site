@@ -63,7 +63,7 @@ export function Nav() {
           <a
             href="#topo"
             className="group relative shrink-0"
-            aria-label={`${site.name} — voltar ao topo`}
+            aria-label={`${site.name}, voltar ao topo`}
           >
             <span className="grid size-9 place-items-center rounded-full bg-accent font-mono text-[0.8rem] font-semibold text-ink transition-transform duration-500 ease-expo group-hover:scale-110">
               {initialsOf(site.name)}

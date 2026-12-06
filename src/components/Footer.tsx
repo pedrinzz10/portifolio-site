@@ -8,7 +8,7 @@ export function Footer() {
           © {new Date().getFullYear()} {site.name}
         </p>
         <p className="max-sm:text-left sm:text-right">
-          Construído com React, TypeScript, Tailwind e Vite —{' '}
+          Construído com React, TypeScript, Tailwind e Vite ·{' '}
           <a href="#topo" className="text-paper-dim transition-colors duration-300 hover:text-accent">
             voltar ao topo ↑
           </a>

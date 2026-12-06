@@ -1,5 +1,5 @@
 import { projects } from '../data/content'
-import type { Project } from '../data/content'
+import type { Project, ProjectImage } from '../data/content'
 import { SectionHeading } from './SectionHeading'
 
 export function Projects() {
@@ -36,23 +36,37 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
       data-reveal
       className="reveal group grid items-center gap-[clamp(1.75rem,5vw,4.5rem)] lg:grid-cols-[0.85fr_1.15fr]"
     >
-      {/* Capa abstrata gerada por CSS a partir das cores do projeto: sem
-          imagem, sem requisicao de rede, sem layout shift. As cores vem dos
-          dados, entao vao no style — classe do Tailwind precisa ser estatica. */}
+      {/* Capa gerada por CSS a partir das cores do projeto. Quando o projeto
+          tem prints, o gradiente vira a moldura e as telas ficam por cima.
+          As cores vem dos dados, entao vao no style: classe do Tailwind
+          precisa ser estatica. */}
       <div
-        aria-hidden="true"
         style={{ backgroundImage: `linear-gradient(145deg, ${from} 0%, ${to} 100%)` }}
-        className={`relative aspect-video overflow-hidden transition-transform duration-700 ease-expo group-hover:-translate-y-1.5 lg:aspect-5/4 ${
-          coverOnRight ? 'lg:order-2' : ''
-        }`}
+        className={`relative overflow-hidden transition-transform duration-700 ease-expo group-hover:-translate-y-1.5 lg:aspect-5/4 ${
+          project.images?.length ? 'aspect-4/3' : 'aspect-video'
+        } ${coverOnRight ? 'lg:order-2' : ''}`}
       >
         {/* Inicial gigante do projeto, cortada pela borda da capa. */}
-        <span className="wonk absolute right-[-0.08em] bottom-[-0.34em] font-display text-[clamp(8rem,22vw,18rem)] font-light leading-none text-ink/55 transition-transform duration-700 ease-expo group-hover:translate-x-[-4%] group-hover:-rotate-3">
+        <span
+          aria-hidden="true"
+          className="wonk absolute right-[-0.08em] bottom-[-0.34em] font-display text-[clamp(8rem,22vw,18rem)] font-light leading-none text-ink/55 transition-transform duration-700 ease-expo group-hover:translate-x-[-4%] group-hover:-rotate-3"
+        >
           {project.title.charAt(0)}
         </span>
 
         {/* Malha tecnica por cima do gradiente. */}
-        <span className="absolute inset-0 bg-[linear-gradient(to_right,rgb(13_22_40/0.22)_1px,transparent_1px),linear-gradient(to_bottom,rgb(13_22_40/0.22)_1px,transparent_1px)] bg-size-[2.5rem_2.5rem] mix-blend-multiply" />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 bg-[linear-gradient(to_right,rgb(13_22_40/0.22)_1px,transparent_1px),linear-gradient(to_bottom,rgb(13_22_40/0.22)_1px,transparent_1px)] bg-size-[2.5rem_2.5rem] mix-blend-multiply"
+        />
+
+        {project.images?.length ? (
+          project.device === 'tablet' ? (
+            <TabletShots images={project.images} />
+          ) : (
+            <PhoneShots images={project.images} />
+          )
+        ) : null}
       </div>
 
       <div className="min-w-0">
@@ -106,7 +120,7 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
               explicitamente vale mais que deixar o espaco vazio. */}
           {project.links.length === 0 && (
             <p className="border-l border-line-strong pl-3 font-mono text-small tracking-wide text-paper-faint">
-              Código proprietário — disponível para conversa
+              Código proprietário, disponível para conversa
             </p>
           )}
 
@@ -128,12 +142,71 @@ function ProjectRow({ project, index }: { project: Project; index: number }) {
                 >
                   ↗
                 </span>
-                <span className="sr-only"> — projeto {project.title}</span>
+                <span className="sr-only">, projeto {project.title}</span>
               </a>
             )
           })}
         </div>
       </div>
     </li>
+  )
+}
+
+const shotClass =
+  'block h-auto rounded-[clamp(0.5rem,1.2vw,0.9rem)] shadow-[0_1.5rem_3rem_-1rem_rgb(0_0_0/0.6)] ring-1 ring-black/25'
+
+function Shot({ image, className }: { image: ProjectImage; className: string }) {
+  return (
+    <img
+      src={image.src}
+      alt={image.alt}
+      width={image.width}
+      height={image.height}
+      loading="lazy"
+      decoding="async"
+      className={`${shotClass} ${className}`}
+    />
+  )
+}
+
+/**
+ * Ate 3 telas de celular lado a lado. A primeira (principal) fica no meio,
+ * maior e na frente; as outras ficam menores atras dela.
+ */
+function PhoneShots({ images }: { images: ProjectImage[] }) {
+  const [main, ...rest] = images.slice(0, 3)
+  const [left, right] = rest
+  return (
+    <div className="absolute inset-0 flex items-center justify-center gap-[3%] px-[5%]">
+      {left && (
+        <Shot
+          image={left}
+          className="w-[26%] translate-y-[6%] opacity-90 transition-transform duration-700 ease-expo group-hover:translate-y-[3%]"
+        />
+      )}
+      <Shot image={main} className="relative z-10 w-[31%] -translate-y-[2%]" />
+      {right && (
+        <Shot
+          image={right}
+          className="w-[26%] translate-y-[6%] opacity-90 transition-transform duration-700 ease-expo group-hover:translate-y-[3%]"
+        />
+      )}
+    </div>
+  )
+}
+
+/** Ate 2 telas de tablet: a principal na frente e a segunda deslocada atras. */
+function TabletShots({ images }: { images: ProjectImage[] }) {
+  const [main, back] = images.slice(0, 2)
+  return (
+    <div className="absolute inset-0">
+      {back && (
+        <Shot
+          image={back}
+          className="absolute top-[7%] left-[6%] w-[68%] opacity-85 transition-transform duration-700 ease-expo group-hover:-translate-x-[2%]"
+        />
+      )}
+      <Shot image={main} className="absolute right-[6%] bottom-[7%] z-10 w-[74%]" />
+    </div>
   )
 }
