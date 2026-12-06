@@ -121,15 +121,19 @@
 
   /* O halo usa color-mix sobre a variavel de cor em vez de hex fixo:
      trocar --color-accent atualiza a animacao junto. */
+  /* Anel que cresce e some atras do marcador. Anima so transform e opacity,
+     que rodam na GPU: com box-shadow, cada quadro repintava a pagina inteira
+     (medido num celular simulado: ~200 repinturas da camada raiz numa unica
+     rolagem). */
   @keyframes halo {
     0% {
-      box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-accent) 55%, transparent);
+      transform: scale(1);
+      opacity: 0.55;
     }
-    70% {
-      box-shadow: 0 0 0 10px transparent;
-    }
+    70%,
     100% {
-      box-shadow: 0 0 0 0 transparent;
+      transform: scale(3);
+      opacity: 0;
     }
   }
 }

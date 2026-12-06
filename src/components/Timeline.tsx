@@ -74,7 +74,7 @@ function Entry({
         <span
           className={`relative z-1 mt-1.5 size-2.5 rounded-full border transition-[background-color,border-color,transform] duration-300 ease-expo group-hover:scale-135 group-hover:border-accent ${
             entry.current
-              ? 'animate-halo border-accent bg-accent'
+              ? 'border-accent bg-accent after:absolute after:inset-0 after:-z-1 after:rounded-full after:bg-accent after:animate-halo'
               : 'border-line-strong bg-ink'
           }`}
         />
