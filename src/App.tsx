@@ -1,4 +1,3 @@
-import { Grain } from './components/Grain'
 import { Nav } from './components/Nav'
 import { Hero } from './components/Hero'
 import { About } from './components/About'
@@ -15,7 +14,6 @@ export default function App() {
 
   return (
     <>
-      <Grain />
       <Nav />
 
       {/* Atalho para quem navega por teclado pular o menu. Fica escondido ate
