@@ -255,6 +255,12 @@ export const projects: Project[] = [
         width: 412,
         height: 915,
       },
+      {
+        src: '/projects/voz-e-via/inicio.webp',
+        alt: 'Tela inicial do Voz & Via, com o botão de falar por voz, os atalhos do app e o botão de pedir ajuda',
+        width: 412,
+        height: 915,
+      },
     ],
     featured: true,
   },
@@ -361,8 +367,23 @@ export const projects: Project[] = [
     tech: ['React', 'TypeScript', 'Vite'],
     year: '2026',
     kind: 'Freelance',
-    links: [{ label: 'Site', href: 'https://uliclinica.vercel.app' }],
+    links: [{ label: 'Site', href: 'https://uliclinica.com' }],
     swatch: ['#A9B8A0', '#1E2A1E'],
+    device: 'tablet',
+    images: [
+      {
+        src: '/projects/uliclinica/inicio.webp',
+        alt: 'Página inicial do site da Uliclínica, com a apresentação da clínica, o endereço e os botões para encontrar um profissional',
+        width: 1280,
+        height: 800,
+      },
+      {
+        src: '/projects/uliclinica/especialidades.webp',
+        alt: 'Seção de especialidades do site da Uliclínica, com cards de clínico geral, ginecologia, ortopedia e fisioterapia',
+        width: 1280,
+        height: 800,
+      },
+    ],
   },
   {
     id: 'programming-professor',
