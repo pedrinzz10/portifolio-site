@@ -1,28 +1,52 @@
+import { useState } from 'react'
+
 /**
  * Camada de granulado sobre a pagina inteira.
  *
- * O ruido vem de um filtro SVG (feTurbulence) renderizado uma unica vez —
- * nao ha imagem baixada nem custo de rede. `-inset-1/2` da folga para o
- * micro-deslocamento da animacao nunca revelar as bordas.
+ * O ruido e um ladrilho de 128px gerado uma unica vez num canvas e repetido
+ * por CSS. Antes era um filtro SVG (feTurbulence) numa camada fixa com o dobro
+ * do tamanho da tela e mix-blend-overlay: o blend obrigava o navegador a
+ * recompor a pagina inteira a cada quadro, inclusive por cima do WebGL do
+ * hero, e isso travava a rolagem em maquinas mais fracas. Agora a camada usa
+ * mistura normal (pixels brancos e pretos quase transparentes), o que a GPU
+ * compoe de graca, e so se move por transform.
+ *
+ * `-inset-16` da folga para o micro-deslocamento da animacao nunca revelar
+ * as bordas.
  */
 export function Grain() {
+  const [tile] = useState(gerarRuido)
+
   return (
     <div
-      className="animate-drift pointer-events-none fixed -inset-1/2 z-9999 opacity-[0.035] mix-blend-overlay will-change-transform"
+      className="animate-drift pointer-events-none fixed -inset-16 z-9999 opacity-[0.045] will-change-transform"
+      style={tile ? { backgroundImage: `url(${tile})` } : undefined}
       aria-hidden="true"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
-        <filter id="ruido">
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.8"
-            numOctaves="4"
-            stitchTiles="stitch"
-          />
-          <feColorMatrix type="saturate" values="0" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#ruido)" />
-      </svg>
-    </div>
+    />
   )
+}
+
+function gerarRuido(): string | null {
+  if (typeof document === 'undefined') return null
+  const lado = 128
+  const canvas = document.createElement('canvas')
+  canvas.width = lado
+  canvas.height = lado
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+
+  const img = ctx.createImageData(lado, lado)
+  const d = img.data
+  for (let i = 0; i < d.length; i += 4) {
+    // Metade dos pixels clareia, metade escurece, com forca aleatoria: e o
+    // que o overlay fazia, sem precisar de blend.
+    const v = Math.random()
+    const cor = v > 0.5 ? 255 : 0
+    d[i] = cor
+    d[i + 1] = cor
+    d[i + 2] = cor
+    d[i + 3] = Math.round(Math.abs(v - 0.5) * 2 * 255)
+  }
+  ctx.putImageData(img, 0, 0)
+  return canvas.toDataURL('image/png')
 }

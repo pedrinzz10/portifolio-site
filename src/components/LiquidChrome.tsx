@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react'
  *
  * COMO O METAL PARECE METAL: o campo deformado é tratado como ALTURA. A cada
  * pixel calculamos a normal da superfície por diferenças finitas, refletimos a
- * câmera nela e lemos um "estúdio" de faixas claras e escuras. Cromo é isso —
+ * câmera nela e lemos um "estúdio" de faixas claras e escuras. Cromo é isso:
  * não um degradê cinza, e sim o reflexo de um ambiente de alto contraste. É de
  * onde vêm os estouros brancos e os vincos preto no meio da fita.
  *
@@ -19,6 +19,11 @@ import { useEffect, useRef } from 'react'
  */
 
 const TAU = Math.PI * 2
+
+/** Teto de pixels desenhados por quadro (~1280x780). */
+const MAX_PIXELS = 1_000_000
+/** Menor fator de resolucao que o ajuste automatico pode usar. */
+const QUALIDADE_MIN = 0.5
 
 const VERT = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`
 
@@ -49,7 +54,7 @@ float field(vec2 uv, float t, float amp){
 }
 
 // Estúdio de alto contraste: faixas duras, finas e cruzadas. É o reflexo delas
-// na normal — e não um degradê cinza — que faz o olho ler "cromo".
+// na normal, e não um degradê cinza, que faz o olho ler "cromo".
 vec3 env(vec3 r){
   float b1 = 0.5 + 0.5 * sin(r.y * 17.0 + 0.7);
   float b2 = 0.5 + 0.5 * sin(r.x * 11.0 - 1.2);
@@ -82,7 +87,7 @@ void main(){
   vec3 L2 = normalize(vec3(-0.58, -0.34, 0.74));
   col += vec3(0.86, 0.89, 0.96) * pow(max(dot(r, L2), 0.0), 140.0) * 0.7;
 
-  // Fresnel: a borda da fita sempre acende — é o que dá volume.
+  // Fresnel: a borda da fita sempre acende, e é isso que dá volume.
   col += vec3(0.92, 0.94, 1.0) * pow(1.0 - max(n.z, 0.0), 3.2) * 0.35;
 
   // Máscara: fitas finas de metal recortadas no preto, como nas referências.
@@ -122,7 +127,7 @@ type Props = {
 
 export function LiquidChrome({
   // Padrão neutro do componente, igual ao do original. Quem usa declara a
-  // própria intenção — o hero pede 9, o modo ambiente pede 4. Deixar o valor
+  // própria intenção: o hero pede 9, o modo ambiente pede 4. Deixar o valor
   // de verdade no padrão criaria dois lugares dizendo a mesma coisa.
   intensity = 5,
   speed = 1,
@@ -170,7 +175,7 @@ export function LiquidChrome({
     gl.linkProgram(prog)
     gl.useProgram(prog)
 
-    // Um único triângulo que cobre a tela inteira — mais barato que dois.
+    // Um único triângulo que cobre a tela inteira, mais barato que dois.
     const buf = gl.createBuffer()
     gl.bindBuffer(gl.ARRAY_BUFFER, buf)
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
@@ -200,12 +205,24 @@ export function LiquidChrome({
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     }
 
+    // Fator extra de resolucao, ajustado em tempo real: comeca em 1 e cai se
+    // os quadros ficarem lentos (ver `tick`).
+    let qualidade = 1
+
     const redimensionar = () => {
-      // Teto de 2 no devicePixelRatio: num monitor 3x o custo por pixel deste
-      // shader nao se paga em qualidade percebida.
+      // O custo deste shader cresce com o numero de pixels: 3 avaliacoes do
+      // campo, 7 iteracoes cada, por pixel. Medido numa RTX 4060: 1,5 ms por
+      // quadro em 1440x900 e 6,4 ms em 2880x1800 (tela 2x). Numa GPU integrada
+      // isso vira dezenas de ms e a pagina trava. Por isso a resolucao interna
+      // tem teto em pixels, nao em dpr; o canvas e esticado pelo CSS e, como o
+      // metal e liquido e suave, a diferenca nao aparece.
+      const cssW = Math.max(1, host.clientWidth)
+      const cssH = Math.max(1, host.clientHeight)
       const dpr = Math.min(devicePixelRatio || 1, 2)
-      const w = Math.max(1, Math.round(host.clientWidth * dpr))
-      const h = Math.max(1, Math.round(host.clientHeight * dpr))
+      const teto = Math.sqrt(MAX_PIXELS / (cssW * cssH * dpr * dpr))
+      const escala = dpr * Math.min(1, teto) * qualidade
+      const w = Math.max(1, Math.round(cssW * escala))
+      const h = Math.max(1, Math.round(cssH * escala))
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w
         canvas.height = h
@@ -231,9 +248,29 @@ export function LiquidChrome({
     const tocar = () => {
       if (raf || semMovimento) return
       inicio = performance.now() - ultimo * 1000
+      let anterior = 0
+      let lentos = 0
+      let amostras = 0
       const tick = (agora: number) => {
         raf = requestAnimationFrame(tick)
         desenhar((agora - inicio) / 1000)
+
+        // Se a maioria dos quadros passa de ~22 ms (abaixo de 45 fps), baixa a
+        // resolucao em 25%, ate metade. Intervalos enormes (aba voltando do
+        // fundo) nao contam.
+        const dt = anterior ? agora - anterior : 0
+        anterior = agora
+        if (dt <= 0 || dt > 250 || qualidade <= QUALIDADE_MIN) return
+        amostras++
+        if (dt > 22) lentos++
+        if (amostras === 60) {
+          if (lentos > 30) {
+            qualidade = Math.max(QUALIDADE_MIN, qualidade * 0.75)
+            redimensionar()
+          }
+          amostras = 0
+          lentos = 0
+        }
       }
       raf = requestAnimationFrame(tick)
     }
