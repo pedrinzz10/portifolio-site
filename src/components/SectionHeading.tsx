@@ -14,7 +14,7 @@ type Props = {
 /**
  * Cabecalho padrao de secao: numero + rotulo em cima, titulo grande embaixo.
  * Centralizar isso num componente e o que mantem o ritmo visual identico em
- * todas as secoes — mudou aqui, mudou em todas.
+ * todas as secoes: mudou aqui, mudou em todas.
  */
 export function SectionHeading({ id, index, label, title, accent }: Props) {
   return (

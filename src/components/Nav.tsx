@@ -13,7 +13,7 @@ export function Nav() {
   const active = useActiveSection(sectionIds)
   const [menuOpen, setMenuOpen] = useState(false)
 
-  // Menu aberto trava o scroll do fundo — senao a pagina rola por baixo dele.
+  // Menu aberto trava o scroll do fundo, senao a pagina rola por baixo dele.
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : ''
     return () => {
@@ -35,7 +35,7 @@ export function Nav() {
     <>
       {/* Fio de progresso da leitura, na borda absoluta da tela. Agora que a
           bolha e compacta, alinhar a barra a largura dela sugeriria uma
-          relacao que nao existe — ela mede a pagina inteira, nao o menu.
+          relacao que nao existe: ela mede a pagina inteira, nao o menu.
           scaleX e a unica propriedade animada: nao dispara layout nem paint. */}
       <div
         className="fixed inset-x-0 top-0 z-120 h-0.5 origin-left bg-accent will-change-transform"

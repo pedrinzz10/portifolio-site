@@ -2,7 +2,7 @@
 
 /* ==========================================================================
    TEMA
-   No Tailwind v4 a configuracao mora aqui, em CSS — nao existe
+   No Tailwind v4 a configuracao mora aqui, em CSS; nao existe
    tailwind.config.js. Cada variavel abaixo vira uma classe utilitaria:
    --color-accent  ->  bg-accent, text-accent, border-accent, accent/40...
    --text-hero     ->  text-hero
@@ -13,7 +13,7 @@
   /* --- Cor -------------------------------------------------------------- */
   /* Paleta de alfaiataria: azul-marinho profundo, verde-garrafa, dourado
      envelhecido e creme. Uma cor quente (o dourado) sobre bases frias e
-     escuras — e o dourado so aparece no que importa. */
+     escuras, e o dourado so aparece no que importa. */
   /* Igual ao preto que o shader do cromo pinta por conta propria
      (vec3(0.016,0.018,0.023)). Se divergirem, aparece emenda onde o hero
      encontra a secao de baixo. */
@@ -55,7 +55,7 @@
   /* --- Animacoes (viram animate-*) -------------------------------------- */
   /* O hero e a primeira dobra: as animacoes dele tocam no carregamento, nao no
      scroll. Nao da para usar IntersectionObserver num texto que comeca
-     deslocado dentro de um overflow-hidden — recortado pelo pai, ele nunca
+     deslocado dentro de um overflow-hidden: recortado pelo pai, ele nunca
      "entra na tela" e a revelacao nunca dispara. */
   /* `both` (= backwards + forwards) e obrigatorio em toda animacao que tem
      animation-delay: sem ele, o elemento fica no estado FINAL durante a

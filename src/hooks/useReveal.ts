@@ -6,7 +6,7 @@ import { useEffect } from 'react'
  * Em vez de um observer por componente, montamos UM observer para a pagina
  * inteira e observamos todo elemento marcado com [data-reveal]. Quando o
  * elemento cruza o limiar, marcamos data-visible="true" e o CSS cuida da
- * transicao — o React nao re-renderiza nada nesse processo.
+ * transicao, e o React nao re-renderiza nada nesse processo.
  *
  * `unobserve` apos revelar evita trabalho a toa: um elemento so aparece uma vez.
  */

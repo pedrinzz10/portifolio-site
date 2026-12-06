@@ -13,7 +13,7 @@ export function Stack() {
       >
         <div className="animate-marquee flex w-max group-hover:[animation-play-state:paused]">
           {/* A lista aparece duas vezes: quando a primeira copia sai da tela,
-              a segunda ja esta exatamente no lugar dela — loop sem emenda. */}
+              a segunda ja esta exatamente no lugar dela, loop sem emenda. */}
           {[0, 1].map((copy) => (
             <ul key={copy} className="flex items-center">
               {marquee.map((item) => (
