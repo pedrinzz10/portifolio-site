@@ -27,9 +27,9 @@
   --color-line-strong: rgb(233 224 201 / 0.28);
 
   /* --- Tipografia ------------------------------------------------------- */
-  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
-  --font-body: 'Instrument Sans', 'Helvetica Neue', Helvetica, sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
+  --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+  --font-body: 'Instrument Sans Variable', 'Helvetica Neue', Helvetica, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'SF Mono', ui-monospace, monospace;
 
   /* Escala fluida: cresce com a viewport sem nenhuma media query.
      Nomes sao semanticos (o papel do texto), nao tamanhos abstratos. */

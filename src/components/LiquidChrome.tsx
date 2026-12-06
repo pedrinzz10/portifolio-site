@@ -20,10 +20,28 @@ import { useEffect, useRef } from 'react'
 
 const TAU = Math.PI * 2
 
-/** Teto de pixels desenhados por quadro (~1280x780). */
-const MAX_PIXELS = 1_000_000
+/**
+ * Teto de pixels desenhados por quadro: ~1280x780 no computador e ~630x630
+ * em celular e tablet, onde a GPU e bem mais fraca e a tela e pequena.
+ */
+const MAX_PIXELS_DESKTOP = 1_000_000
+const MAX_PIXELS_MOBILE = 400_000
 /** Menor fator de resolucao que o ajuste automatico pode usar. */
-const QUALIDADE_MIN = 0.5
+const QUALIDADE_MIN = 0.4
+/** Quadro acima disso conta como lento (~45 fps). */
+const QUADRO_LENTO_MS = 22
+
+/**
+ * O que o ajuste automatico aprendeu vale para a pagina toda: se o hero
+ * precisou baixar a resolucao, o canvas do Sobre ja comeca no mesmo nivel em
+ * vez de repetir o tropeco.
+ */
+const aprendido = { qualidade: 1, limitarA30: false }
+
+function maxPixels() {
+  const toque = matchMedia('(pointer: coarse)').matches
+  return toque || innerWidth < 768 ? MAX_PIXELS_MOBILE : MAX_PIXELS_DESKTOP
+}
 
 const VERT = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`
 
@@ -146,163 +164,247 @@ export function LiquidChrome({
     const host = hostRef.current
     if (!host) return
 
-    const canvas = document.createElement('canvas')
-    canvas.style.cssText = 'display:block;position:absolute;inset:0;width:100%;height:100%;'
-    host.appendChild(canvas)
+    // Montar o WebGL custa caro na thread principal (compilar e ligar o
+    // shader). Em aparelho fraco, fazer isso junto com a primeira pintura
+    // atrasa o texto. Entao so montamos quando o canvas chega perto da tela E
+    // o navegador fica ocioso; o fundo preto da secao segura o lugar ate la.
+    let cancelado = false
+    let desmontar = () => {}
 
-    const gl = canvas.getContext('webgl', {
-      antialias: false,
-      alpha: false,
-      powerPreference: 'low-power',
-    })
-
-    if (!gl) {
-      canvas.remove()
-      host.style.background = SEM_WEBGL
-      return
+    const iniciar = () => {
+      if (!cancelado) desmontar = montar(host, propsRef)
     }
 
-    const compilar = (tipo: number, src: string) => {
-      const s = gl.createShader(tipo)!
-      gl.shaderSource(s, src)
-      gl.compileShader(s)
-      return s
-    }
-
-    const prog = gl.createProgram()!
-    gl.attachShader(prog, compilar(gl.VERTEX_SHADER, VERT))
-    gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, FRAG))
-    gl.linkProgram(prog)
-    gl.useProgram(prog)
-
-    // Um único triângulo que cobre a tela inteira, mais barato que dois.
-    const buf = gl.createBuffer()
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
-    const loc = gl.getAttribLocation(prog, 'a')
-    gl.enableVertexAttribArray(loc)
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
-
-    const u = {
-      res: gl.getUniformLocation(prog, 'uRes'),
-      t: gl.getUniformLocation(prog, 'uT'),
-      amp: gl.getUniformLocation(prog, 'uAmp'),
-      amb: gl.getUniformLocation(prog, 'uAmb'),
-    }
-
-    let ultimo = 0
-
-    const desenhar = (segundos: number) => {
-      const { intensity: i, speed: s, mode: m, loop: l } = propsRef.current
-      ultimo = segundos
-      // Mesma curva do original: intensidade 1..10 -> amplitude 0.15..1.2.
-      const amp = Math.max(0.15, Math.min(1.2, (Number.isNaN(i) ? 5 : i) / 10 + 0.14))
-      gl.useProgram(prog)
-      gl.uniform2f(u.res, canvas.width, canvas.height)
-      gl.uniform1f(u.t, ((segundos * s) / l) * TAU)
-      gl.uniform1f(u.amp, amp)
-      gl.uniform1f(u.amb, m === 'ambient' ? 1 : 0)
-      gl.drawArrays(gl.TRIANGLES, 0, 3)
-    }
-
-    // Fator extra de resolucao, ajustado em tempo real: comeca em 1 e cai se
-    // os quadros ficarem lentos (ver `tick`).
-    let qualidade = 1
-
-    const redimensionar = () => {
-      // O custo deste shader cresce com o numero de pixels: 3 avaliacoes do
-      // campo, 7 iteracoes cada, por pixel. Medido numa RTX 4060: 1,5 ms por
-      // quadro em 1440x900 e 6,4 ms em 2880x1800 (tela 2x). Numa GPU integrada
-      // isso vira dezenas de ms e a pagina trava. Por isso a resolucao interna
-      // tem teto em pixels, nao em dpr; o canvas e esticado pelo CSS e, como o
-      // metal e liquido e suave, a diferenca nao aparece.
-      const cssW = Math.max(1, host.clientWidth)
-      const cssH = Math.max(1, host.clientHeight)
-      const dpr = Math.min(devicePixelRatio || 1, 2)
-      const teto = Math.sqrt(MAX_PIXELS / (cssW * cssH * dpr * dpr))
-      const escala = dpr * Math.min(1, teto) * qualidade
-      const w = Math.max(1, Math.round(cssW * escala))
-      const h = Math.max(1, Math.round(cssH * escala))
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w
-        canvas.height = h
-        gl.viewport(0, 0, w, h)
-      }
-      desenhar(ultimo)
-    }
-
-    const ro = new ResizeObserver(redimensionar)
-    ro.observe(host)
-    redimensionar()
-
-    const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    let raf = 0
-    let inicio = performance.now()
-
-    const parar = () => {
-      if (raf) cancelAnimationFrame(raf)
-      raf = 0
-    }
-
-    const tocar = () => {
-      if (raf || semMovimento) return
-      inicio = performance.now() - ultimo * 1000
-      let anterior = 0
-      let lentos = 0
-      let amostras = 0
-      const tick = (agora: number) => {
-        raf = requestAnimationFrame(tick)
-        desenhar((agora - inicio) / 1000)
-
-        // Se a maioria dos quadros passa de ~22 ms (abaixo de 45 fps), baixa a
-        // resolucao em 25%, ate metade. Intervalos enormes (aba voltando do
-        // fundo) nao contam.
-        const dt = anterior ? agora - anterior : 0
-        anterior = agora
-        if (dt <= 0 || dt > 250 || qualidade <= QUALIDADE_MIN) return
-        amostras++
-        if (dt > 22) lentos++
-        if (amostras === 60) {
-          if (lentos > 30) {
-            qualidade = Math.max(QUALIDADE_MIN, qualidade * 0.75)
-            redimensionar()
-          }
-          amostras = 0
-          lentos = 0
-        }
-      }
-      raf = requestAnimationFrame(tick)
-    }
-
-    if (semMovimento) {
-      // Um quadro parado, escolhido num ponto bonito do loop.
-      desenhar(4.5)
-    } else {
-      // Fora da tela o shader nao roda. O original vivia num canvas de design,
-      // sempre visivel; numa pagina que rola, deixar um fragment shader de
-      // tela cheia girando em secao invisivel e queimar GPU e bateria a troco
-      // de nada.
-      const io = new IntersectionObserver(
-        ([entrada]) => (entrada.isIntersecting ? tocar() : parar()),
-        { threshold: 0 },
-      )
-      io.observe(host)
-
-      return () => {
-        io.disconnect()
-        parar()
-        ro.disconnect()
-        canvas.remove()
-      }
-    }
+    const perto = new IntersectionObserver(
+      ([entrada]) => {
+        if (!entrada.isIntersecting) return
+        perto.disconnect()
+        if ('requestIdleCallback' in window) requestIdleCallback(iniciar, { timeout: 1200 })
+        else setTimeout(iniciar, 150)
+      },
+      { rootMargin: '300px 0px' },
+    )
+    perto.observe(host)
 
     return () => {
-      parar()
-      ro.disconnect()
-      canvas.remove()
+      cancelado = true
+      perto.disconnect()
+      desmontar()
     }
   }, [])
 
   return <div ref={hostRef} aria-hidden="true" className={`absolute inset-0 ${className}`} />
+}
+
+type PropsRef = { current: { intensity: number; speed: number; mode: 'hero' | 'ambient'; loop: number } }
+
+/** Cria o canvas, compila o shader e liga o loop. Devolve a limpeza. */
+function montar(host: HTMLDivElement, propsRef: PropsRef): () => void {
+  const canvas = document.createElement('canvas')
+  // Comeca invisivel e aparece com fade no primeiro quadro: o metal surge em
+  // vez de "piscar" no lugar.
+  canvas.style.cssText =
+    'display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .9s ease'
+  host.appendChild(canvas)
+
+  const gl = canvas.getContext('webgl', {
+    antialias: false,
+    alpha: false,
+    powerPreference: 'low-power',
+  })
+
+  if (!gl) {
+    canvas.remove()
+    host.style.background = SEM_WEBGL
+    return () => {}
+  }
+
+  const compilar = (tipo: number, src: string) => {
+    const s = gl.createShader(tipo)!
+    gl.shaderSource(s, src)
+    gl.compileShader(s)
+    return s
+  }
+
+  const prog = gl.createProgram()!
+  gl.attachShader(prog, compilar(gl.VERTEX_SHADER, VERT))
+  gl.attachShader(prog, compilar(gl.FRAGMENT_SHADER, FRAG))
+  gl.linkProgram(prog)
+
+  // Com KHR_parallel_shader_compile o driver compila em outra thread e a
+  // gente so pergunta "ja terminou?" a cada quadro. Sem ela, a primeira
+  // chamada que depende do programa (getUniformLocation) bloqueia ate o fim.
+  const paralelo = gl.getExtension('KHR_parallel_shader_compile')
+
+  let limpar = () => {}
+  let espera = 0
+  let encerrado = false
+
+  const aguardar = () => {
+    if (encerrado) return
+    if (paralelo && !gl.getProgramParameter(prog, paralelo.COMPLETION_STATUS_KHR)) {
+      espera = requestAnimationFrame(aguardar)
+      return
+    }
+    limpar = ligar(host, canvas, gl, prog, propsRef)
+  }
+  aguardar()
+
+  return () => {
+    encerrado = true
+    cancelAnimationFrame(espera)
+    limpar()
+    canvas.remove()
+  }
+}
+
+function ligar(
+  host: HTMLDivElement,
+  canvas: HTMLCanvasElement,
+  gl: WebGLRenderingContext,
+  prog: WebGLProgram,
+  propsRef: PropsRef,
+): () => void {
+  gl.useProgram(prog)
+
+  // Um único triângulo que cobre a tela inteira, mais barato que dois.
+  const buf = gl.createBuffer()
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW)
+  const loc = gl.getAttribLocation(prog, 'a')
+  gl.enableVertexAttribArray(loc)
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+
+  const u = {
+    res: gl.getUniformLocation(prog, 'uRes'),
+    t: gl.getUniformLocation(prog, 'uT'),
+    amp: gl.getUniformLocation(prog, 'uAmp'),
+    amb: gl.getUniformLocation(prog, 'uAmb'),
+  }
+
+  let ultimo = 0
+
+  const desenhar = (segundos: number) => {
+    const { intensity: i, speed: s, mode: m, loop: l } = propsRef.current
+    ultimo = segundos
+    // Mesma curva do original: intensidade 1..10 -> amplitude 0.15..1.2.
+    const amp = Math.max(0.15, Math.min(1.2, (Number.isNaN(i) ? 5 : i) / 10 + 0.14))
+    gl.useProgram(prog)
+    gl.uniform2f(u.res, canvas.width, canvas.height)
+    gl.uniform1f(u.t, ((segundos * s) / l) * TAU)
+    gl.uniform1f(u.amp, amp)
+    gl.uniform1f(u.amb, m === 'ambient' ? 1 : 0)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+  }
+
+  const redimensionar = () => {
+    // O custo deste shader cresce com o numero de pixels: 3 avaliacoes do
+    // campo, 7 iteracoes cada, por pixel. Medido numa RTX 4060: 1,5 ms por
+    // quadro em 1440x900 e 6,4 ms em 2880x1800 (tela 2x). Numa GPU integrada
+    // isso vira dezenas de ms e a pagina trava. Por isso a resolucao interna
+    // tem teto em pixels, nao em dpr; o canvas e esticado pelo CSS e, como o
+    // metal e liquido e suave, a diferenca nao aparece.
+    const cssW = Math.max(1, host.clientWidth)
+    const cssH = Math.max(1, host.clientHeight)
+    const dpr = Math.min(devicePixelRatio || 1, 2)
+    const teto = Math.sqrt(maxPixels() / (cssW * cssH * dpr * dpr))
+    // `aprendido.qualidade` e o fator extra que o ajuste automatico baixa
+    // quando os quadros ficam lentos (ver `tick`).
+    const escala = dpr * Math.min(1, teto) * aprendido.qualidade
+    const w = Math.max(1, Math.round(cssW * escala))
+    const h = Math.max(1, Math.round(cssH * escala))
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w
+      canvas.height = h
+      gl.viewport(0, 0, w, h)
+    }
+    desenhar(ultimo)
+  }
+
+  const ro = new ResizeObserver(redimensionar)
+  ro.observe(host)
+  redimensionar()
+
+  const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  let raf = 0
+  let inicio = performance.now()
+
+  const parar = () => {
+    if (raf) cancelAnimationFrame(raf)
+    raf = 0
+  }
+
+  const tocar = () => {
+    if (raf || semMovimento) return
+    inicio = performance.now() - ultimo * 1000
+    let anterior = 0
+    let ultimoDesenho = 0
+    let janela: number[] = []
+    let inicioJanela = 0
+
+    const tick = (agora: number) => {
+      raf = requestAnimationFrame(tick)
+
+      // Ultimo recurso em aparelho fraco: desenha no maximo 30 quadros por
+      // segundo. O metal se move devagar, entao isso quase nao aparece, e
+      // sobra GPU para a rolagem da pagina.
+      if (aprendido.limitarA30 && agora - ultimoDesenho < 32) return
+      ultimoDesenho = agora
+      desenhar((agora - inicio) / 1000)
+
+      // Ajuste automatico: a cada meio segundo olha a mediana dos quadros.
+      // Se passa de ~22 ms, baixa a resolucao em 30%; se ja esta no minimo,
+      // liga o teto de 30 fps. Intervalos enormes (aba voltando do fundo)
+      // nao contam.
+      const dt = anterior ? agora - anterior : 0
+      anterior = agora
+      if (aprendido.limitarA30 || dt <= 0 || dt > 250) return
+      if (!janela.length) inicioJanela = agora
+      janela.push(dt)
+      if (agora - inicioJanela < 500 || janela.length < 6) return
+
+      const mediana = janela.sort((a, b) => a - b)[janela.length >> 1]
+      janela = []
+      if (mediana <= QUADRO_LENTO_MS) return
+      if (aprendido.qualidade > QUALIDADE_MIN) {
+        aprendido.qualidade = Math.max(QUALIDADE_MIN, aprendido.qualidade * 0.7)
+        redimensionar()
+      } else {
+        aprendido.limitarA30 = true
+      }
+    }
+    raf = requestAnimationFrame(tick)
+  }
+
+  // O primeiro quadro ja foi desenhado por `redimensionar`: hora do fade.
+  requestAnimationFrame(() => {
+    canvas.style.opacity = '1'
+  })
+
+  if (semMovimento) {
+    // Um quadro parado, escolhido num ponto bonito do loop.
+    desenhar(4.5)
+  } else {
+    // Fora da tela o shader nao roda. O original vivia num canvas de design,
+    // sempre visivel; numa pagina que rola, deixar um fragment shader de
+    // tela cheia girando em secao invisivel e queimar GPU e bateria a troco
+    // de nada.
+    const io = new IntersectionObserver(
+      ([entrada]) => (entrada.isIntersecting ? tocar() : parar()),
+      { threshold: 0 },
+    )
+    io.observe(host)
+
+    return () => {
+      io.disconnect()
+      parar()
+      ro.disconnect()
+    }
+  }
+
+  return () => {
+    parar()
+    ro.disconnect()
+  }
 }
