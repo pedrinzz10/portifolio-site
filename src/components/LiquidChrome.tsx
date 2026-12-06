@@ -21,15 +21,21 @@ import { useEffect, useRef } from 'react'
 const TAU = Math.PI * 2
 
 /**
- * Teto de pixels desenhados por quadro: ~1280x780 no computador e ~630x630
- * em celular e tablet, onde a GPU e bem mais fraca e a tela e pequena.
+ * Teto de pixels desenhados por quadro: ~1280x780 no computador e ~600x1330
+ * num celular em pe (cerca de 1,5x a resolucao CSS). Abaixo disso as faixas
+ * finas do metal ficam visivelmente borradas na tela do celular.
  */
 const MAX_PIXELS_DESKTOP = 1_000_000
-const MAX_PIXELS_MOBILE = 400_000
-/** Menor fator de resolucao que o ajuste automatico pode usar. */
-const QUALIDADE_MIN = 0.4
+const MAX_PIXELS_MOBILE = 800_000
+/**
+ * Menor fator de resolucao que o ajuste automatico pode usar. Fica alto de
+ * proposito: resolucao baixa aparece muito mais que quadros a menos.
+ */
+const QUALIDADE_MIN = 0.6
 /** Quadro acima disso conta como lento (~45 fps). */
 const QUADRO_LENTO_MS = 22
+/** Com o teto de 30 fps ligado, desenho acima disso conta como lento (~22 fps). */
+const DESENHO_LENTO_A30_MS = 45
 
 /**
  * O que o ajuste automatico aprendeu vale para a pagina toda: se o hero
@@ -325,6 +331,7 @@ function ligar(
   ro.observe(host)
   redimensionar()
 
+
   const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   let raf = 0
@@ -338,7 +345,6 @@ function ligar(
   const tocar = () => {
     if (raf || semMovimento) return
     inicio = performance.now() - ultimo * 1000
-    let anterior = 0
     let ultimoDesenho = 0
     let janela: number[] = []
     let inicioJanela = 0
@@ -346,32 +352,32 @@ function ligar(
     const tick = (agora: number) => {
       raf = requestAnimationFrame(tick)
 
-      // Ultimo recurso em aparelho fraco: desenha no maximo 30 quadros por
-      // segundo. O metal se move devagar, entao isso quase nao aparece, e
-      // sobra GPU para a rolagem da pagina.
+      // Com o teto ligado, desenha no maximo 30 quadros por segundo.
       if (aprendido.limitarA30 && agora - ultimoDesenho < 32) return
+      const dt = ultimoDesenho ? agora - ultimoDesenho : 0
       ultimoDesenho = agora
       desenhar((agora - inicio) / 1000)
 
-      // Ajuste automatico: a cada meio segundo olha a mediana dos quadros.
-      // Se passa de ~22 ms, baixa a resolucao em 30%; se ja esta no minimo,
-      // liga o teto de 30 fps. Intervalos enormes (aba voltando do fundo)
-      // nao contam.
-      const dt = anterior ? agora - anterior : 0
-      anterior = agora
-      if (aprendido.limitarA30 || dt <= 0 || dt > 250) return
+      // Ajuste automatico, olhando a mediana do intervalo entre desenhos a
+      // cada meio segundo. Se o aparelho nao acompanha, o PRIMEIRO passo e o
+      // teto de 30 fps: o metal se move devagar e a diferenca quase nao
+      // aparece. So se nem assim der conta a resolucao cai, 20% por vez, ate
+      // 60%. Intervalos enormes (aba voltando do fundo) nao contam.
+      if (dt <= 0 || dt > 250) return
+      if (aprendido.limitarA30 && aprendido.qualidade <= QUALIDADE_MIN) return
       if (!janela.length) inicioJanela = agora
       janela.push(dt)
       if (agora - inicioJanela < 500 || janela.length < 6) return
 
       const mediana = janela.sort((a, b) => a - b)[janela.length >> 1]
       janela = []
-      if (mediana <= QUADRO_LENTO_MS) return
-      if (aprendido.qualidade > QUALIDADE_MIN) {
-        aprendido.qualidade = Math.max(QUALIDADE_MIN, aprendido.qualidade * 0.7)
-        redimensionar()
-      } else {
+      const limite = aprendido.limitarA30 ? DESENHO_LENTO_A30_MS : QUADRO_LENTO_MS
+      if (mediana <= limite) return
+      if (!aprendido.limitarA30) {
         aprendido.limitarA30 = true
+      } else {
+        aprendido.qualidade = Math.max(QUALIDADE_MIN, aprendido.qualidade * 0.8)
+        redimensionar()
       }
     }
     raf = requestAnimationFrame(tick)
